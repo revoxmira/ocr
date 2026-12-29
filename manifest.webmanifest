@@ -1,0 +1,25 @@
+{
+  "name": "OCR · Foto a texto",
+  "short_name": "OCR",
+  "description": "OCR en castellano: extrae el texto de una foto o imagen en tu dispositivo, cópialo, escúchalo o descárgalo en .txt.",
+  "lang": "es",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

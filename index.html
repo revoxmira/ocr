@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="OCR en castellano: extrae el texto de una foto o imagen en tu dispositivo, cópialo, escúchalo o descárgalo en .txt.">
+<link rel="canonical" href="https://ocr.panchomira.es/">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OCR">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>OCR · Foto a texto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f6; --panel:#ffffff; --panel2:#f4f6fb; --ink:#16203a; --muted:#5b6a86;
+  --line:#d5dbe8; --accent:#1d4ed8; --accent-ink:#ffffff; --amber:#b45309; --amber-bg:#fef3c7;
+  --ok:#15803d; --err:#b91c1c; --shadow:0 10px 30px rgba(22,32,58,.10);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b1120; --panel:#141d33; --panel2:#1a2745; --ink:#e8edf8; --muted:#9fb0cc;
+    --line:#2a3a5f; --accent:#3b82f6; --accent-ink:#ffffff; --amber:#fbbf24; --amber-bg:#3a2c07;
+    --ok:#4ade80; --err:#f87171; --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.75rem}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+header{margin:6px 0 18px}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+h1 .scan{color:var(--accent)}
+.lede{color:var(--muted);font-size:1.02rem;line-height:1.5;margin:0;max-width:42rem}
+.lede strong{color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.grid{grid-template-columns:1fr 1fr;align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card h2{font-size:1.05rem;font-weight:800;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.step{font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;background:var(--accent);color:var(--accent-ink);
+  width:24px;height:24px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.hint{color:var(--muted);font-size:.9rem;line-height:1.45;margin:0 0 14px}
+.pickrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{
+  appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  font:inherit;font-weight:700;font-size:.98rem;border-radius:12px;padding:12px 14px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none;
+  min-height:52px;transition:border-color .15s,background .15s,transform .05s;
+}
+.btn:hover{border-color:var(--accent)}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.big{width:100%;font-size:1.08rem;min-height:58px;border-radius:14px}
+.btn.small{min-height:44px;padding:9px 12px;font-size:.92rem}
+.btn.danger{color:var(--err)}
+.btn svg{flex:none}
+.visually-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.drop{
+  margin-top:12px;border:2px dashed var(--line);border-radius:14px;background:var(--panel2);
+  min-height:190px;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:16px;color:var(--muted);font-size:.95rem;line-height:1.5;position:relative;overflow:hidden;
+}
+.drop.over{border-color:var(--accent);color:var(--ink)}
+.drop img{max-width:100%;max-height:420px;border-radius:8px;display:block}
+.drop .fname{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,16,32,.78);color:#fff;
+  font-size:.8rem;padding:6px 10px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+label.field{display:block;font-weight:700;font-size:.9rem;margin:16px 0 6px}
+select{
+  width:100%;font:inherit;font-size:1rem;color:var(--ink);background:var(--panel2);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer;font-size:.95rem;line-height:1.4;padding:6px 0}
+.check input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.check small{display:block;color:var(--muted);font-size:.85rem}
+.note{background:var(--amber-bg);border:1px solid var(--amber);color:var(--ink);border-radius:12px;
+  padding:11px 13px;font-size:.9rem;line-height:1.5;margin-top:16px}
+.note b{color:var(--amber)}
+.progress{display:none;margin-top:16px}
+.progress.on{display:block}
+.progress .bar{height:12px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.progress .fill{height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .25s}
+.progress .msg{font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between;gap:10px}
+.status{margin-top:14px;font-size:.95rem;line-height:1.5;display:none;border-radius:12px;padding:11px 13px}
+.status.on{display:block}
+.status.err{background:color-mix(in srgb,var(--err) 12%,transparent);border:1px solid var(--err);color:var(--ink)}
+.status.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);border:1px solid var(--ok);color:var(--ink)}
+textarea{
+  width:100%;min-height:320px;resize:vertical;font:inherit;font-size:1.02rem;line-height:1.6;
+  color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;
+}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font-size:.87rem;margin:10px 2px 0;font-family:"IBM Plex Mono",monospace}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(min-width:560px){.actions{grid-template-columns:repeat(4,1fr)}}
+.tips{margin-top:16px}
+.tips summary{font-weight:800;cursor:pointer;display:flex;align-items:center;min-height:44px}
+.tips ul{margin:6px 0 4px;padding-left:20px;color:var(--muted);line-height:1.65;font-size:.95rem}
+footer{color:var(--muted);font-size:.87rem;line-height:1.55;margin-top:22px;text-align:center}
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,80px);background:var(--ink);color:var(--bg);font-weight:700;
+  padding:12px 18px;border-radius:99px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+  transition:transform .25s,opacity .25s;z-index:50;max-width:92vw;text-align:center;
+}
+.toast.on{transform:translate(-50%,0);opacity:1}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Foto a texto <span class="scan">OCR</span></h1>
+    <p class="lede">Haz una foto a un documento, un cartel o una página y saca el texto listo para copiar.
+    <strong>Todo se reconoce en tu propio móvil</strong>: la imagen no se sube a ningún servidor.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="t1">
+      <h2><span class="step">1</span><span id="t1">Elige la imagen</span></h2>
+      <p class="hint">De tu galería, haciendo la foto ahora mismo, arrastrándola aquí o pegándola (Ctrl+V).</p>
+
+      <div class="pickrow">
+        <label class="btn" for="fileGallery">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          De la galería
+        </label>
+        <label class="btn" for="fileCamera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          Hacer foto
+        </label>
+      </div>
+      <input class="visually-hidden" type="file" id="fileGallery" accept="image/*,.heic,.heif,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff">
+      <input class="visually-hidden" type="file" id="fileCamera" accept="image/*" capture="environment">
+
+      <div class="drop" id="drop">
+        <div id="dropEmpty">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:0 auto 8px;display:block"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          Aquí verás la imagen.<br>También puedes soltarla encima.
+        </div>
+        <img id="preview" alt="Imagen elegida para reconocer" hidden>
+        <div class="fname" id="fname" hidden></div>
+      </div>
+
+      <div class="tools">
+        <button class="btn small" id="btnRotate" type="button" disabled>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          Girar 90°
+        </button>
+        <button class="btn small" id="btnExample" type="button">Probar con un ejemplo</button>
+        <button class="btn small danger" id="btnRemove" type="button" disabled>Quitar imagen</button>
+      </div>
+
+      <label class="field" for="lang">Idioma del texto</label>
+      <select id="lang">
+        <option value="spa" selected>Español</option>
+        <option value="spa+eng">Español + inglés</option>
+        <option value="eng">Inglés</option>
+        <option value="cat">Catalán / valenciano</option>
+        <option value="spa+cat">Español + catalán</option>
+        <option value="por">Portugués</option>
+        <option value="fra">Francés</option>
+        <option value="deu">Alemán</option>
+        <option value="ita">Italiano</option>
+      </select>
+
+      <label class="field" for="mode">Tipo de imagen</label>
+      <select id="mode">
+        <option value="3" selected>Documento o página completa</option>
+        <option value="6">Bloque de texto uniforme (cartel, letrero)</option>
+        <option value="11">Texto suelto repartido (etiqueta, captura)</option>
+        <option value="7">Una sola línea</option>
+      </select>
+
+      <label class="check">
+        <input type="checkbox" id="enhance" checked>
+        <span>Mejorar la imagen antes de leerla
+          <small>Blanco y negro con más contraste y ampliación si es pequeña. Suele acertar más.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="append">
+        <span>Añadir al texto que ya tengo
+          <small>Para ir sumando páginas una detrás de otra.</small></span>
+      </label>
+
+      <div class="note"><b>Primera vez:</b> se descarga el motor de lectura y el idioma elegido (unos pocos MB, mejor con wifi).
+      Queda guardado en el navegador y las siguientes veces arranca al momento.</div>
+
+      <div style="margin-top:16px">
+        <button class="btn primary big" id="btnRun" type="button" disabled>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 12h8"/></svg>
+          <span id="btnRunText">Reconocer texto</span>
+        </button>
+        <button class="btn big danger" id="btnCancel" type="button" hidden style="margin-top:10px">Cancelar</button>
+      </div>
+
+      <div class="progress" id="progress" aria-live="polite">
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <div class="msg"><span id="progMsg">Preparando…</span><span id="progPct"></span></div>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+
+    <section class="card" aria-labelledby="t2">
+      <h2><span class="step">2</span><span id="t2">Texto reconocido</span></h2>
+      <p class="hint">Puedes corregirlo aquí mismo antes de copiarlo o descargarlo.</p>
+      <textarea id="result" placeholder="El texto aparecerá aquí…" aria-label="Texto reconocido, editable"></textarea>
+      <div class="meta">
+        <span id="count">0 palabras · 0 caracteres</span>
+        <span id="conf"></span>
+      </div>
+      <div class="actions">
+        <button class="btn small primary" id="btnCopy" type="button">Copiar</button>
+        <button class="btn small" id="btnDownload" type="button">Descargar .txt</button>
+        <button class="btn small" id="btnShare" type="button">Compartir</button>
+        <button class="btn small" id="btnSpeak" type="button">Escuchar</button>
+        <button class="btn small" id="btnTidy" type="button">Unir líneas</button>
+        <button class="btn small danger" id="btnClear" type="button">Borrar texto</button>
+      </div>
+
+      <details class="tips">
+        <summary>Para que acierte más</summary>
+        <ul>
+          <li>Foto recta, de frente y con buena luz, sin sombras ni brillos sobre el papel.</li>
+          <li>Que el texto llene la foto: acércate en vez de recortar después.</li>
+          <li>Si la página salió de lado, usa «Girar 90°» antes de reconocer.</li>
+          <li>Letra manuscrita: lo intenta, pero acierta bastante menos que con letra impresa.</li>
+          <li>Si una foto falla, prueba cambiando el «Tipo de imagen» o quitando la mejora.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <footer>Motor Tesseract en tu navegador, sin cuentas ni coste. La imagen nunca sale de tu dispositivo;<br>
+  solo se descarga el idioma la primera vez que lo usas.</footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var drop=$("drop"),preview=$("preview"),dropEmpty=$("dropEmpty"),fname=$("fname");
+var btnRun=$("btnRun"),btnRunText=$("btnRunText"),btnCancel=$("btnCancel");
+var btnRotate=$("btnRotate"),btnRemove=$("btnRemove");
+var progress=$("progress"),fill=$("fill"),progMsg=$("progMsg"),progPct=$("progPct");
+var statusBox=$("status"),result=$("result"),count=$("count"),conf=$("conf"),toast=$("toast");
+
+var sourceCanvas=null;   // imagen original ya decodificada
+var sourceName="";
+var rotation=0;          // 0,90,180,270
+var worker=null,running=false,cancelled=false;
+var toastTimer=null;
+
+function showToast(msg){
+  toast.textContent=msg;toast.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toast.classList.remove("on")},2600);
+}
+function setStatus(kind,msg){
+  if(!msg){statusBox.className="status";statusBox.textContent="";return}
+  statusBox.className="status on "+kind;statusBox.textContent=msg;
+}
+function updateCount(){
+  var t=result.value;
+  var words=t.trim()?t.trim().split(/\s+/).length:0;
+  count.textContent=words+" palabras · "+t.length+" caracteres";
+}
+result.addEventListener("input",updateCount);updateCount();
+
+/* ---------- carga de imagen ---------- */
+function setImage(canvas,name){
+  sourceCanvas=canvas;sourceName=name||"imagen";rotation=0;
+  preview.src=canvas.toDataURL("image/jpeg",0.92);
+  preview.hidden=false;dropEmpty.hidden=true;
+  fname.textContent=name+" · "+canvas.width+"×"+canvas.height;
+  fname.hidden=false;
+  btnRun.disabled=false;btnRotate.disabled=false;btnRemove.disabled=false;
+  setStatus("","");
+}
+function clearImage(){
+  sourceCanvas=null;sourceName="";rotation=0;
+  preview.removeAttribute("src");preview.hidden=true;dropEmpty.hidden=false;fname.hidden=true;
+  btnRun.disabled=true;btnRotate.disabled=true;btnRemove.disabled=true;
+}
+btnRemove.addEventListener("click",clearImage);
+
+function loadFile(file){
+  if(!file)return;
+  if(file.type&&file.type.indexOf("image/")!==0&&!/\.(heic|heif|tif|tiff|bmp)$/i.test(file.name||"")){
+    setStatus("err","Eso no parece una imagen. Elige una foto en JPG, PNG o similar.");return;
+  }
+  setStatus("ok","Cargando la imagen…");
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    var c=document.createElement("canvas");
+    c.width=img.naturalWidth;c.height=img.naturalHeight;
+    c.getContext("2d").drawImage(img,0,0);
+    URL.revokeObjectURL(url);
+    setImage(c,file.name||"foto");
+    setStatus("","");
+  };
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    setStatus("err","No he podido abrir esa imagen en este navegador. Prueba con un JPG o PNG (las fotos HEIC a veces dan guerra fuera de Safari).");
+  };
+  img.src=url;
+}
+["fileGallery","fileCamera"].forEach(function(id){
+  $(id).addEventListener("change",function(e){
+    loadFile(e.target.files&&e.target.files[0]);
+    e.target.value=""; /* para poder elegir la misma otra vez */
+  });
+});
+["dragenter","dragover"].forEach(function(ev){
+  drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over")});
+});
+["dragleave","drop"].forEach(function(ev){
+  drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over")});
+});
+drop.addEventListener("drop",function(e){
+  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  loadFile(f);
+});
+document.addEventListener("paste",function(e){
+  var items=(e.clipboardData&&e.clipboardData.items)||[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf("image/")===0){loadFile(items[i].getAsFile());break}
+  }
+});
+btnRotate.addEventListener("click",function(){
+  if(!sourceCanvas)return;
+  rotation=(rotation+90)%360;
+  preview.style.transform="rotate("+rotation+"deg)";
+  showToast("Girada "+rotation+"°");
+});
+
+/* ---------- ejemplo ---------- */
+$("btnExample").addEventListener("click",function(){
+  var c=document.createElement("canvas");c.width=1240;c.height=760;
+  var x=c.getContext("2d");
+  x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
+  x.fillStyle="#111111";x.textBaseline="top";
+  x.font="700 64px Georgia, serif";
+  x.fillText("Crónica desde Alicante",70,60);
+  x.font="42px Georgia, serif";
+  var lines=[
+    "La mañana amaneció despejada sobre",
+    "el puerto y la explanada. A las nueve",
+    "en punto abrió el mercado central,",
+    "con la fruta recién llegada de la huerta.",
+    "",
+    "El Ayuntamiento anunció que el sábado",
+    "habrá música en la plaza y actividades",
+    "para los niños durante todo el día."
+  ];
+  lines.forEach(function(l,i){x.fillText(l,70,180+i*64)});
+  preview.style.transform="";
+  setImage(c,"ejemplo.png");
+  runOCR();
+});
+
+/* ---------- preparación para el motor ---------- */
+function prepareCanvas(){
+  var src=sourceCanvas;
+  var rot=rotation%360;
+  var swap=(rot===90||rot===270);
+  var w=swap?src.height:src.width, h=swap?src.width:src.height;
+  /* ampliar si es pequeña, limitar si es enorme */
+  var scale=1;
+  if(w<1600)scale=Math.min(2.5,1600/w);
+  if(w*scale>3000)scale=3000/w;
+  var c=document.createElement("canvas");
+  c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+  var x=c.getContext("2d");
+  x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
+  x.translate(c.width/2,c.height/2);
+  x.rotate(rot*Math.PI/180);
+  x.scale(scale,scale);
+  x.drawImage(src,-src.width/2,-src.height/2);
+  if($("enhance").checked){
+    var d=x.getImageData(0,0,c.width,c.height),p=d.data;
+    /* histograma para estirar el contraste */
+    var min=255,max=0,gray=new Uint8Array(c.width*c.height);
+    for(var i=0,j=0;i<p.length;i+=4,j++){
+      var g=(p[i]*0.299+p[i+1]*0.587+p[i+2]*0.114)|0;
+      gray[j]=g;if(g<min)min=g;if(g>max)max=g;
+    }
+    var range=Math.max(1,max-min);
+    for(var k=0,m=0;k<p.length;k+=4,m++){
+      var v=((gray[m]-min)*255/range)|0;
+      /* un empujón de contraste suave */
+      v=v<128?Math.max(0,v*0.85|0):Math.min(255,128+((v-128)*1.18|0));
+      p[k]=p[k+1]=p[k+2]=v;p[k+3]=255;
+    }
+    x.putImageData(d,0,0);
+  }
+  return c;
+}
+
+/* ---------- motor Tesseract (carga perezosa) ---------- */
+var enginePromise=null;
+function loadEngine(){
+  if(window.Tesseract)return Promise.resolve();
+  if(enginePromise)return enginePromise;
+  enginePromise=new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload=function(){window.Tesseract?resolve():reject(new Error("sin motor"))};
+    s.onerror=function(){enginePromise=null;reject(new Error("red"))};
+    document.head.appendChild(s);
+  });
+  return enginePromise;
+}
+var PHASES={
+  "loading tesseract core":"Cargando el motor…",
+  "initializing tesseract":"Preparando el motor…",
+  "loading language traineddata":"Descargando el idioma (solo la primera vez)…",
+  "initializing api":"Preparando la lectura…",
+  "recognizing text":"Leyendo el texto…"
+};
+function onProgress(m){
+  if(!m||!m.status)return;
+  progMsg.textContent=PHASES[m.status]||m.status;
+  var pct=Math.round((m.progress||0)*100);
+  fill.style.width=pct+"%";
+  progPct.textContent=pct+"%";
+}
+
+async function runOCR(){
+  if(running||!sourceCanvas)return;
+  running=true;cancelled=false;
+  btnRun.disabled=true;btnRunText.textContent="Leyendo…";
+  btnCancel.hidden=false;
+  progress.classList.add("on");fill.style.width="0%";progPct.textContent="";
+  progMsg.textContent="Preparando la imagen…";
+  setStatus("","");conf.textContent="";
+  try{
+    var canvas=prepareCanvas();
+    progMsg.textContent="Cargando el motor…";
+    await loadEngine();
+    if(cancelled)throw new Error("cancelado");
+    worker=await Tesseract.createWorker($("lang").value,1,{logger:onProgress});
+    if(cancelled)throw new Error("cancelado");
+    await worker.setParameters({tessedit_pageseg_mode:$("mode").value});
+    var out=await worker.recognize(canvas);
+    if(cancelled)throw new Error("cancelado");
+    var text=(out.data.text||"").replace(/\n{3,}/g,"\n\n").trim();
+    if(!text){
+      setStatus("err","No he encontrado texto legible en esta imagen. Prueba con una foto más recta, más cerca y con mejor luz, o cambia el «Tipo de imagen».");
+    }else{
+      if($("append").checked&&result.value.trim()){
+        result.value=result.value.replace(/\s+$/,"")+"\n\n"+text;
+      }else{
+        result.value=text;
+      }
+      updateCount();
+      if(typeof out.data.confidence==="number"){
+        conf.textContent="confianza "+Math.round(out.data.confidence)+"%";
+      }
+      setStatus("ok","Listo. Revisa el texto: la OCR puede cambiar alguna letra, sobre todo con nombres y números.");
+      result.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+  }catch(err){
+    if(cancelled||(err&&err.message==="cancelado")){
+      setStatus("ok","Cancelado. Puedes volver a intentarlo cuando quieras.");
+    }else if(err&&err.message==="red"){
+      setStatus("err","No he podido descargar el motor de lectura. Comprueba tu conexión y vuelve a tocar «Reconocer texto».");
+    }else{
+      setStatus("err","Algo ha fallado al leer la imagen. Vuelve a intentarlo; si sigue igual, prueba con otra foto o con otro idioma.");
+    }
+  }finally{
+    if(worker){try{await worker.terminate()}catch(e){}worker=null}
+    running=false;
+    btnRun.disabled=!sourceCanvas;btnRunText.textContent="Reconocer texto";
+    btnCancel.hidden=true;
+    progress.classList.remove("on");
+  }
+}
+btnRun.addEventListener("click",runOCR);
+btnCancel.addEventListener("click",async function(){
+  cancelled=true;
+  if(worker){try{await worker.terminate()}catch(e){}worker=null}
+});
+
+/* ---------- acciones sobre el texto ---------- */
+function needText(){
+  if(!result.value.trim()){showToast("Todavía no hay texto");return false}
+  return true;
+}
+$("btnCopy").addEventListener("click",async function(){
+  if(!needText())return;
+  try{
+    await navigator.clipboard.writeText(result.value);
+    showToast("Texto copiado");
+  }catch(e){
+    result.focus();result.select();
+    try{document.execCommand("copy");showToast("Texto copiado")}
+    catch(e2){showToast("Selecciona el texto y cópialo a mano")}
+  }
+});
+$("btnDownload").addEventListener("click",function(){
+  if(!needText())return;
+  var base=(sourceName||"texto").replace(/\.[^.]+$/,"").replace(/[^\wáéíóúñü -]+/gi,"").trim()||"texto";
+  var blob=new Blob([result.value],{type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=base+".txt";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  showToast("Descargado: míralo en Archivos → Descargas");
+});
+$("btnShare").addEventListener("click",async function(){
+  if(!needText())return;
+  if(navigator.share){
+    try{await navigator.share({title:"Texto OCR",text:result.value})}catch(e){}
+  }else{
+    try{await navigator.clipboard.writeText(result.value);showToast("Compartir no está aquí: texto copiado")}
+    catch(e){showToast("Compartir no está disponible en este navegador")}
+  }
+});
+var speaking=false;
+$("btnSpeak").addEventListener("click",function(){
+  if(speaking){speechSynthesis.cancel();speaking=false;this.textContent="Escuchar";return}
+  if(!needText())return;
+  if(!("speechSynthesis" in window)){showToast("Este navegador no puede leer en voz alta");return}
+  var u=new SpeechSynthesisUtterance(result.value);
+  u.lang="es-ES";
+  var voices=speechSynthesis.getVoices().filter(function(v){return /^es/i.test(v.lang)});
+  if(voices.length)u.voice=voices[0];
+  var btn=this;
+  u.onend=u.onerror=function(){speaking=false;btn.textContent="Escuchar"};
+  speaking=true;btn.textContent="Parar";
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+});
+$("btnTidy").addEventListener("click",function(){
+  if(!needText())return;
+  /* une las líneas cortadas por el ancho de la página, respeta párrafos */
+  result.value=result.value
+    .replace(/-\n(?=[a-záéíóúñü])/g,"")
+    .split(/\n{2,}/)
+    .map(function(p){return p.replace(/\n/g," ").replace(/\s{2,}/g," ").trim()})
+    .join("\n\n");
+  updateCount();showToast("Líneas unidas");
+});
+$("btnClear").addEventListener("click",function(){
+  result.value="";conf.textContent="";updateCount();showToast("Texto borrado");
+});
+})();
+</script>
+</body>
+</html>
